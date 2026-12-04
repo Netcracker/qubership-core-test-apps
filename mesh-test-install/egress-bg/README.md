@@ -70,7 +70,7 @@ the specifiers are spelt as in the [control-plane API](https://github.com/Netcra
 |---|---|---|
 | `testEgressGatewaySelectsEndpointByVersionName` | egress gateway, `/egress-bg/integration/hello` | endpoint per header value, prefix rewrite to `/hello`, header reached the endpoint |
 | `testVersionNameSurvivesTheApplicationHop` | public gateway → Spring `proxy` → egress gateway | same endpoint per header value after an application carried the context |
-| `testProductionTrafficIsRejectedWhenProductionEndpointIsOff` | `/egress-bg/stub-only/hello`, `active` or no header | not `200`, neither endpoint answered |
+| `testProductionTrafficIsRejectedWhenProductionEndpointIsOff` | `/egress-bg/stub-only/hello`, `active` or no header | `404`, neither endpoint answered |
 | `testStubStaysReachableWhenProductionEndpointIsOff` | `/egress-bg/stub-only/hello`, `candidate` or `legacy` | stub endpoint |
 
 The application hop goes through `mesh-test-service-spring`'s `/spring/proxy`, whose m2m client serialises the

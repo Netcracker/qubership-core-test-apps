@@ -170,7 +170,7 @@ used to send an unmatched path from the Istio egress gateway to `egress-fallback
 is gone, so Istio returns `404` as well:
 
 ```text
-/egress-tls/verified   headers=['tenant-id']  -> verified.external.test
+/egress-tls/verified   headers=['tenant-id: cloud-common']  -> verified.external.test
 /egress-tls/verified   headers=[]             -> 404
 ```
 

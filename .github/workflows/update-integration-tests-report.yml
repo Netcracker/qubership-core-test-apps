@@ -170,6 +170,7 @@ jobs:
 
   deploy-report:
     needs: update-report
+    if: ${{ !cancelled() && needs.update-report.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: pages

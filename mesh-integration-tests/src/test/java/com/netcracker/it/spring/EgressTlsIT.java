@@ -92,19 +92,20 @@ public class EgressTlsIT {
     }
 
     /**
-     * The route matches on a header as well as a path, so the same path without the
-     * header must not reach the external host at all.
+     * The route matches on a path and on {@code tenant-id}. The same path without that
+     * header must not reach the external host.
      *
-     * <p>Neither mesh has a catch-all for an unmatched path. core-mesh-config used to send
-     * it from the Istio egress gateway to {@code egress-fallback-service}; that route is
-     * gone, and both meshes answer 404.
+     * <p>Neither mesh has a catch-all for that miss. core-mesh-config used to send it from
+     * the Istio egress gateway to {@code egress-fallback-service}; that route is gone, and
+     * both meshes answer 404.
      */
     @Test
     public void testEgressTlsHeaderMatcherIsRequired() throws IOException {
         Request request = requestBuilder("egress-tls/verified/hello").build();
         try (Response response = okHttpClient.newCall(request).execute()) {
             String body = response.body().string();
-            assertEquals(404, response.code(), "unmatched path should not be routed: " + body);
+            assertEquals(404, response.code(),
+                    "egress-tls/verified matched without the tenant-id header: " + body);
             assertFalse(body.contains("\"sni\""),
                     "request reached the external host without the tenant-id header: " + body);
         }
