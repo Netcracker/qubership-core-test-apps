@@ -18,6 +18,7 @@ import static com.netcracker.it.common.HttpClient.okHttpClient;
 import static com.netcracker.it.spring.CommonOperations.ENVOY_ADMIN_PORT;
 import static com.netcracker.it.spring.Const.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @EnableExtension
 @Slf4j
@@ -133,6 +134,28 @@ public class HttpIT {
     public void testCheckTrace() throws Exception {
         testCheckTrace("mesh-test-service-go:8080/api/v1/mesh-test-service-go/hello");
         testCheckTrace("mesh-test-service-go:1234/api/v1/mesh-test-service-go/1234/hello");
+    }
+
+    /**
+     * The public gateway denies every request until an ALLOW matches. The test services permit
+     * only {@code /api/v1/<service>/*}. A path outside those prefixes must be rejected. Core has
+     * no such policy, so the case runs only when Istio is installed.
+     */
+    @Test
+    public void testPublicGatewayDeniesPathOutsideServicePrefixes() throws IOException {
+        boolean istioInstalled = platformClient.apps().deployments()
+                .inNamespace("istio-system").withName("istiod").get() != null;
+        assumeTrue(istioInstalled, "Istio is not installed; the public gateway does not deny by default");
+
+        Request request = new Request.Builder()
+                .url(publicGWServerUrl + "api/v1/not-a-mesh-test-service/hello")
+                .get()
+                .build();
+        try (Response response = okHttpClient.newCall(request).execute()) {
+            String body = response.body().string();
+            assertEquals(403, response.code(),
+                    "public gateway allowed a path outside the mesh-test service prefixes: " + body);
+        }
     }
 
 	private void testCheckTrace(String url) throws Exception {

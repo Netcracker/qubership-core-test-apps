@@ -32,7 +32,6 @@ import static com.netcracker.it.spring.Const.X_VERSION_NAME_VALUE_CANDIDATE;
 import static com.netcracker.it.spring.Const.X_VERSION_NAME_VALUE_LEGACY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
@@ -122,8 +121,8 @@ public class EgressBgIT {
         try (Response response = noRetryClient.newCall(request).execute()) {
             String body = response.body().string();
             log.info("Stub-only integration answered {} to x-version-name={}: {}", response.code(), xVersionName, body);
-            assertNotEquals(200, response.code(),
-                    "x-version-name=" + xVersionName + " matched a route although the production endpoint is off: " + body);
+            assertEquals(404, response.code(),
+                    "x-version-name=" + xVersionName + " matched /egress-bg/stub-only; only candidate and legacy do: " + body);
             assertFalse(body.contains("\"endpoint\":\"" + PRODUCTION_ENDPOINT + "\""),
                     "x-version-name=" + xVersionName + " reached production although the production endpoint is off: " + body);
             assertFalse(body.contains("\"endpoint\":\"" + STUB_ENDPOINT + "\""),
