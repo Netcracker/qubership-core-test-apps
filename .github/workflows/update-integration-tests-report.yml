@@ -39,6 +39,19 @@ jobs:
       test-branch: main
       aux-bootstrap-args: 'DBAAS_REPO_BRANCH=main ISTIO_REPO_BRANCH=main CORE_MESH_CONFIG_REPO_BRANCH=main DBAAS_OPERATOR_ENABLED=true'
 
+  run-tests-core-mesh-consul-acl:
+    uses: ./.github/workflows/integration-tests.yml
+    with:
+      install-istio: false
+      install-maas: false
+      mesh-type: 'Core'
+      m2m-auth-mode: 'k8s'
+      consul-acls: true
+      test-usecase: 'core-mesh-consul-acl'
+      run-tests-for: 'all'
+      test-branch: main
+      aux-bootstrap-args: 'DBAAS_REPO_BRANCH=main ISTIO_REPO_BRANCH=main CORE_MESH_CONFIG_REPO_BRANCH=main'
+
   # Istio only. mesh-config no longer installs catch-all routes from the Istio gateways back to
   # the control-plane gateways, so a stand with Istio installed and test apps left on Core routes
   # (the old istio-fallback usecase) is not a supported mode.
@@ -76,7 +89,7 @@ jobs:
   # the github-pages upload is often not visible yet (actions/deploy-pages#451).
   update-report:
     if: ${{ !cancelled() }}
-    needs: [run-tests-core-mesh, run-tests-core-mesh-dbaas-operator, run-tests-istio, run-tests-consul-login, run-maas-failover-tests, run-core-legacy-api-tests]
+    needs: [run-tests-core-mesh, run-tests-core-mesh-dbaas-operator, run-tests-core-mesh-consul-acl, run-tests-istio, run-tests-consul-login, run-maas-failover-tests, run-core-legacy-api-tests]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
