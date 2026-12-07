@@ -12,7 +12,7 @@ on:
       - '.github/workflows/consul-login-test-service-spring-on-commit.yaml'
 jobs:
   build:
-    uses: netcracker/qubership-core-infra/.github/workflows/generic-maven-build.yaml@ed95ad948025728db1e613a3e1a4e6a11186f541 # v2.6.2
+    uses: netcracker/qubership-core-infra/.github/workflows/generic-maven-build.yaml@53f308eec01d98ba6b3458e03678315fe12cfd3b # v2.8.0
     with:
       maven-command: 'verify'
       pom-file: consul-login/test-service-spring/pom.xml
