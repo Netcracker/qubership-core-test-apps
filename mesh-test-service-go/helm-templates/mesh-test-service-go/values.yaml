@@ -1,0 +1,28 @@
+SERVICE: "mesh-test-service-go"
+SERVICE_NAME: "mesh-test-service-go"
+APPLICATION_NAME: "mesh-test-app"
+DEPLOYMENT_RESOURCE_NAME: "mesh-test-service-go-v1"
+DEPLOYMENT_VERSION: "v1"
+PAAS_PLATFORM: "KUBERNETES"
+REPLICAS: 1
+RC_REVISIONS: 3
+IMAGE_REPOSITORY: 'ghcr.io/netcracker/qubership-core-mesh-test-service-go'
+TAG: 'latest'
+CPU_REQUEST: "75m"
+CPU_LIMIT: "100m"
+MEMORY_REQUEST: "20Mi"
+MEMORY_LIMIT: "20Mi"
+# Enable or disable tracing
+TRACING_ENABLED: false
+# Zipkin server host
+TRACING_HOST: '' # TO_BE_REPLACED
+# delta-5
+K8S_SERVICE_TYPE: 'HEADLESS'
+CONSUL_ENABLED: false
+CONSUL_URL: ''
+CONSUL_AUTH_MODE: ''
+SERVICE_MESH_TYPE: "Core"
+CR_SYNCHRONIZER_IMAGE: "ghcr.io/netcracker/cr-synchronizer:latest"
+CR_SYNCHRONIZER_IMAGE_PULL_POLICY: "Always"
+DEPLOYMENT_SESSION_ID:
+RESOURCE_POLLING_TIMEOUT: 60

@@ -1,0 +1,194 @@
+name: Generate Test Report
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 1 * * *" # every day at 01:00
+
+permissions:
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "integration-tests-report"
+  cancel-in-progress: true
+
+# The suites run against main of everything: core-bootstrap (its default), the core services (test-branch) and
+# each dependency, which the bootstrap otherwise takes at a pinned release (aux-bootstrap-args).
+
+jobs:
+  run-tests-core-mesh:
+    uses: ./.github/workflows/integration-tests.yml
+    with:
+      install-istio: false
+      install-maas: false
+      mesh-type: 'Core'
+      test-usecase: 'core-mesh'
+      run-tests-for: 'all'
+      test-branch: main
+      aux-bootstrap-args: 'DBAAS_REPO_BRANCH=main ISTIO_REPO_BRANCH=main CORE_MESH_CONFIG_REPO_BRANCH=main'
+
+  # The same suites as run-tests-core-mesh, with Cloud Core databases provisioned by the DBaaS Operator.
+  run-tests-core-mesh-dbaas-operator:
+    uses: ./.github/workflows/integration-tests.yml
+    with:
+      install-istio: false
+      install-maas: false
+      mesh-type: 'Core'
+      test-usecase: 'core-mesh-dbaas-operator'
+      run-tests-for: 'all'
+      test-branch: main
+      aux-bootstrap-args: 'DBAAS_REPO_BRANCH=main ISTIO_REPO_BRANCH=main CORE_MESH_CONFIG_REPO_BRANCH=main DBAAS_OPERATOR_ENABLED=true'
+
+  run-tests-core-mesh-consul-acl:
+    uses: ./.github/workflows/integration-tests.yml
+    with:
+      install-istio: false
+      install-maas: false
+      mesh-type: 'Core'
+      m2m-auth-mode: 'k8s'
+      consul-acls: true
+      test-usecase: 'core-mesh-consul-acl'
+      run-tests-for: 'all'
+      test-branch: main
+      aux-bootstrap-args: 'DBAAS_REPO_BRANCH=main ISTIO_REPO_BRANCH=main CORE_MESH_CONFIG_REPO_BRANCH=main'
+
+  # Istio only. mesh-config no longer installs catch-all routes from the Istio gateways back to
+  # the control-plane gateways, so a stand with Istio installed and test apps left on Core routes
+  # (the old istio-fallback usecase) is not a supported mode.
+  run-tests-istio:
+    uses: ./.github/workflows/integration-tests.yml
+    with:
+      install-istio: true
+      install-maas: false
+      mesh-type: 'Istio'
+      test-usecase: 'istio'
+      run-tests-for: 'all'
+      test-branch: main
+      aux-bootstrap-args: 'DBAAS_REPO_BRANCH=main ISTIO_REPO_BRANCH=main CORE_MESH_CONFIG_REPO_BRANCH=main'
+      
+  run-tests-consul-login:
+    uses: ./.github/workflows/consul-login-integration-tests.yml
+
+  run-maas-failover-tests:
+    uses: ./.github/workflows/maas-failover-tests.yml
+    with:
+      # the results are published in the report below, so a failed test must not skip it
+      test-branch: main
+      aux-bootstrap-args: 'DBAAS_REPO_BRANCH=main MAAS_BRANCH=main ISTIO_REPO_BRANCH=main CORE_MESH_CONFIG_REPO_BRANCH=main'
+      fail-on-test-failure: false
+
+  run-core-legacy-api-tests:
+    uses: ./.github/workflows/core-legacy-api-integration-tests.yml
+    with:
+      test-branch: main
+      aux-bootstrap-args: 'DBAAS_REPO_BRANCH=main ISTIO_REPO_BRANCH=main CORE_MESH_CONFIG_REPO_BRANCH=main'
+      fail-on-test-failure: false
+
+  # A suite that fails to set up its stand publishes no results, but must not take the report down with it.
+  # Deploy is a later job: deploy-pages lists artifacts as soon as it starts, and in the same job
+  # the github-pages upload is often not visible yet (actions/deploy-pages#451).
+  update-report:
+    if: ${{ !cancelled() }}
+    needs: [run-tests-core-mesh, run-tests-core-mesh-dbaas-operator, run-tests-core-mesh-consul-acl, run-tests-istio, run-tests-consul-login, run-maas-failover-tests, run-core-legacy-api-tests]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Download Surefire reports artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: artifacts
+          pattern: surefire-reports*
+          merge-multiple: true
+
+      - name: Update report
+        run: |
+          today=$(date +%Y-%m-%d)
+          mkdir -p report/reports
+          successes=0
+          failures=0
+          
+          history_url="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/history.json"
+          job_url="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          
+          if ! curl -s -f -o report/history.json "$history_url"; then
+            echo "No history.json found, create a new one"
+            echo "{}" > report/history.json
+          fi
+          
+          for artifact in artifacts/*; do
+            modname=$(basename "$artifact")
+            echo "Processing artifact for $modname"
+            mod_succ=0
+            mod_fail=0
+          
+            for f in "$artifact"/surefire-reports/TEST-*.xml; do
+              [ -f "$f" ] || continue
+              line=$(grep -o '<testsuite[^>]*>' "$f" | head -n1 || true)
+              tests=$(echo "$line" | sed -n 's/.*tests="\([0-9]\+\)".*/\1/p')
+              fails=$(echo "$line" | sed -n 's/.*failures="\([0-9]\+\)".*/\1/p')
+              errs=$(echo "$line" | sed -n 's/.*errors="\([0-9]\+\)".*/\1/p')
+              skipped=$(echo "$line" | sed -n 's/.*skipped="\([0-9]\+\)".*/\1/p')
+              tests=${tests:-0}; fails=${fails:-0}; errs=${errs:-0}; skipped=${skipped:-0}
+              mod_succ=$((mod_succ + tests - fails - errs - skipped))
+              mod_fail=$((mod_fail + fails + errs))
+            done
+          
+            successes=$((successes + mod_succ))
+            failures=$((failures + mod_fail))
+          
+            if [ -f "$artifact/reports/surefire.html" ]; then
+              mkdir -p report/reports/$modname
+              cp -r "$artifact/reports/"* report/reports/$modname/
+              mv "report/reports/$modname/surefire.html" "report/reports/$modname/index.html" 
+            fi
+          
+            jq --arg date "$today" \
+              --arg proj "$modname" \
+              --arg succ "$mod_succ" \
+              --arg fail "$mod_fail" \
+              --arg job "$job_url" \
+              --arg p "reports/$modname/" \
+              '
+             .[$date] //= {}
+             | .[$date].job = $job
+             | .[$date].projects //= []
+             | .[$date].projects |= map(select(.name != $proj))
+             | .[$date].projects |= (
+                 . + [{
+                   name: $proj,
+                   successes: ($succ|tonumber),
+                   failures: ($fail|tonumber),
+                   path: $p
+                 }]
+               )
+             ' \
+              report/history.json > report/tmp.json && mv report/tmp.json report/history.json
+          done
+          
+          cutoff=$(date -d "7 days ago" +%Y-%m-%d)
+          jq --arg cutoff "$cutoff" 'with_entries(select(.key > $cutoff))' \
+          report/history.json > report/tmp.json && mv report/tmp.json report/history.json
+          
+          cp integration-tests-report/report-template.html report/index.html
+
+      - name: Setup Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+
+      - name: Upload artifact for Pages
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        with:
+          path: './report'
+
+  deploy-report:
+    needs: update-report
+    if: ${{ !cancelled() && needs.update-report.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

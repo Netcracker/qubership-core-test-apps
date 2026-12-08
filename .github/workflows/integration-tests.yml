@@ -1,0 +1,444 @@
+name: Run integration tests
+run-name: >-
+  [Istio=${{ (inputs.install-istio && 'yes') || 'no' }}]
+  [MaaS=${{ (inputs.install-maas && 'yes') || 'no' }}]
+  [SERVICE_MESH_TYPE=${{ inputs.mesh-type || 'Core' }}]
+  [M2M_AUTH_MODE=${{ inputs.m2m-auth-mode || 'legacy' }}]
+  [tests=${{ inputs.run-tests-for || 'all' }}]
+
+on:
+  workflow_call:
+    inputs:
+      core-bootstrap-branch:
+        description: 'Branch of core-bootstrap repo'
+        required: false
+        default: 'main'
+        type: string
+      test-branch:
+        description: 'Branch of the core services and of the test repositories. A repository that has no such branch stays on main. Empty leaves the core services to the bootstrap, which uses main'
+        required: false
+        default: ''
+        type: string
+      aux-bootstrap-args:
+        description: 'Extra KEY=VALUE variables for the cloud-core bootstrap, space separated, applied last. Anything not above goes here: the tag of a core service (CORE_LEGACY_API_TAG=my-tag), the branch or tag of a dependency (DBAAS_REPO_BRANCH=main, MAAS_BRANCH=main, ISTIO_REPO_BRANCH=main, CORE_MESH_CONFIG_REPO_BRANCH=main), M2M_AUTH_MODE=hybrid'
+        required: false
+        default: ''
+        type: string
+      install-maas:
+        description: 'Install MaaS'
+        required: false
+        default: false
+        type: boolean
+      install-istio:
+        description: 'Install Istio'
+        required: false
+        default: false
+        type: boolean
+      do-resources-workaround:
+        description: 'Do resources workaround'
+        required: false
+        default: false
+        type: boolean
+      dummy-separator:
+        description: '--------------------------------'
+        required: false
+        default: 'Mesh test services tags'
+        type: string
+      mesh-test-spring-tag:
+        description: 'Docker image tag for Mesh test Spring service'
+        required: false
+        default: 'latest'
+        type: string
+      mesh-test-quarkus-tag:  
+        description: 'Docker image tag for Mesh test Quarkus service'
+        required: false
+        default: 'latest'
+        type: string
+      mesh-test-go-tag:
+        description: 'Docker image tag for Mesh test Go service'
+        required: false
+        default: 'latest'
+        type: string        
+      dummy-separator-2:
+        description: '--------------------------------'
+        required: false
+        default: 'Run integration tests'
+        type: string
+      m2m-auth-mode:
+        description: 'M2M_AUTH_MODE of Cloud Core: legacy, hybrid, or k8s'
+        required: false
+        default: 'legacy'
+        type: string
+      consul-acls:
+        description: 'Install Consul with ACLs and its ACL operator; the mesh test services then log in to Consul in the mode of m2m-auth-mode'
+        required: false
+        default: false
+        type: boolean
+      local-coretpl:
+        description: 'Package coretpl from the core-bootstrap-branch checkout into the Cloud Core charts and the mesh test services instead of the published coretpl'
+        required: false
+        default: false
+        type: boolean
+      mesh-type:
+        description: 'Mesh type for test services — Core or Istio'
+        required: false
+        default: 'Core'
+        type: string
+      test-usecase:
+        type: string
+        required: false
+        description: Append to `integration-tests` name - to distiguish results in different mesh modes
+      run-tests-for:
+        description: 'Integration tests to run: all, none, or comma-separated test names (mesh-tests,paas-mediation,control-plane,site-management,maas-agent)'
+        required: false
+        default: 'all'
+        type: string
+      collect-logs-for:
+        description: 'Labels of services which logs are required to collect for debugging. Comma-separated label_name=value pairs (name=mesh-test-service-spring-v1,app=control-plane, app.kubernetes.io/name=public-gateway)'
+        required: false
+        default: ''
+        type: string
+
+  workflow_dispatch:
+    inputs:
+      core-bootstrap-branch:
+        description: 'Branch of core-bootstrap repo'
+        required: false
+        default: 'main'
+        type: string
+      test-branch:
+        description: 'Branch of the core services and of the test repositories. A repository that has no such branch stays on main. Empty leaves the core services to the bootstrap, which uses main'
+        required: false
+        default: ''
+        type: string
+      aux-bootstrap-args:
+        description: 'Extra KEY=VALUE variables for the cloud-core bootstrap, space separated, applied last. Anything not above goes here: the tag of a core service (CORE_LEGACY_API_TAG=my-tag), the branch or tag of a dependency (DBAAS_REPO_BRANCH=main, MAAS_BRANCH=main, ISTIO_REPO_BRANCH=main, CORE_MESH_CONFIG_REPO_BRANCH=main), M2M_AUTH_MODE=hybrid'
+        required: false
+        default: ''
+        type: string
+      install-maas:
+        description: 'Install MaaS'
+        required: false
+        default: false
+        type: boolean
+      install-istio:
+        description: 'Install Istio'
+        required: false
+        default: false
+        type: boolean
+      do-resources-workaround:
+        description: 'Do resources workaround'
+        required: false
+        default: false
+        type: boolean        
+      dummy-separator:
+        description: '--------------------------------'
+        required: false
+        default: 'Mesh test services tags'
+        type: string
+      mesh-test-spring-tag:
+        description: 'Docker image tag for Mesh test Spring service'
+        required: false
+        default: 'latest'
+        type: string
+      mesh-test-quarkus-tag:  
+        description: 'Docker image tag for Mesh test Quarkus service'
+        required: false
+        default: 'latest'
+        type: string
+      mesh-test-go-tag:
+        description: 'Docker image tag for Mesh test Go service'
+        required: false
+        default: 'latest'
+        type: string        
+      dummy-separator-2:
+        description: '--------------------------------'
+        required: false
+        default: 'Run integration tests'
+        type: string
+      m2m-auth-mode:
+        description: 'M2M_AUTH_MODE of Cloud Core: legacy, hybrid, or k8s'
+        required: false
+        default: 'legacy'
+        type: choice
+        options:
+          - legacy
+          - hybrid
+          - k8s
+      consul-acls:
+        description: 'Install Consul with ACLs and its ACL operator; the mesh test services then log in to Consul in the mode of m2m-auth-mode'
+        required: false
+        default: false
+        type: boolean
+      local-coretpl:
+        description: 'Package coretpl from the core-bootstrap-branch checkout into the Cloud Core charts and the mesh test services instead of the published coretpl'
+        required: false
+        default: false
+        type: boolean
+      mesh-type:
+        description: 'Mesh type for test services — Core or Istio'
+        required: false
+        default: 'Core'
+        type: string
+      test-usecase:
+        type: string
+        required: false
+        description: Append to `integration-tests` name - to distiguish results in different mesh modes
+      run-tests-for:
+        description: 'Integration tests to run: all, none, or comma-separated test names (mesh-tests,paas-mediation,control-plane,site-management,maas-agent)'
+        required: false
+        default: 'all'
+        type: string
+      collect-logs-for:
+        description: 'Labels of services which logs are required to collect for debugging. Comma-separated label_name=value pairs (name=mesh-test-service-spring-v1,app=control-plane, app.kubernetes.io/name=public-gateway)'
+        required: false
+        default: ''
+        type: string
+
+jobs:
+  integration-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Document workflow input values
+        shell: bash
+        run: |
+          {
+            echo "## Workflow input values"
+            echo ""
+            echo "| Input | Value |"
+            echo "| --- | --- |"
+            echo "| core-bootstrap-branch | \`${{ inputs.core-bootstrap-branch || 'main' }}\` |"
+            echo "| test-branch | \`${{ inputs.test-branch || '(left to the bootstrap)' }}\` |"
+            echo "| aux-bootstrap-args | \`${{ inputs.aux-bootstrap-args || '' }}\` |"
+            echo "| install-maas | \`${{ (inputs.install-maas && 'true') || 'false' }}\` |"
+            echo "| install-istio | \`${{ (inputs.install-istio && 'true') || 'false' }}\` |"
+            echo "| do-resources-workaround | \`${{ (inputs.do-resources-workaround && 'true') || 'false' }}\` |"
+            echo "| mesh-test-spring-tag | \`${{ inputs.mesh-test-spring-tag || 'latest' }}\` |"
+            echo "| mesh-test-quarkus-tag | \`${{ inputs.mesh-test-quarkus-tag || 'latest' }}\` |"
+            echo "| mesh-test-go-tag | \`${{ inputs.mesh-test-go-tag || 'latest' }}\` |"
+            echo "| mesh-type | \`${{ inputs.mesh-type || 'Core' }}\` |"
+            echo "| m2m-auth-mode | \`${{ inputs.m2m-auth-mode || 'legacy' }}\` |"
+            echo "| consul-acls | \`${{ (inputs.consul-acls && 'true') || 'false' }}\` |"
+            echo "| local-coretpl | \`${{ (inputs.local-coretpl && 'true') || 'false' }}\` |"
+            echo "| test-usecase | \`${{ inputs.test-usecase || '' }}\` |"
+            echo "| run-tests-for | \`${{ inputs.run-tests-for || 'all' }}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "::group::Workflow input values"
+          echo "core-bootstrap-branch=${{ inputs.core-bootstrap-branch || 'main' }}"
+          echo "test-branch=${{ inputs.test-branch || '' }}"
+          echo "aux-bootstrap-args=${{ inputs.aux-bootstrap-args || '' }}"
+          echo "install-maas=${{ (inputs.install-maas && 'true') || 'false' }}"
+          echo "install-istio=${{ (inputs.install-istio && 'true') || 'false' }}"
+          echo "do-resources-workaround=${{ (inputs.do-resources-workaround && 'true') || 'false' }}"
+          echo "mesh-test-spring-tag=${{ inputs.mesh-test-spring-tag || 'latest' }}"
+          echo "mesh-test-quarkus-tag=${{ inputs.mesh-test-quarkus-tag || 'latest' }}"
+          echo "mesh-test-go-tag=${{ inputs.mesh-test-go-tag || 'latest' }}"
+          echo "mesh-type=${{ inputs.mesh-type || 'Core' }}"
+          echo "m2m-auth-mode=${{ inputs.m2m-auth-mode || 'legacy' }}"
+          echo "consul-acls=${{ (inputs.consul-acls && 'true') || 'false' }}"
+          echo "local-coretpl=${{ (inputs.local-coretpl && 'true') || 'false' }}"
+          echo "test-usecase=${{ inputs.test-usecase || '' }}"
+          echo "run-tests-for=${{ inputs.run-tests-for || 'all' }}"
+          echo "::endgroup::"
+
+      - name: Resolve integration tests to run
+        id: integrations_tests_selection
+        shell: bash
+        env:
+          RUN_TESTS_FOR: ${{ inputs.run-tests-for || 'all' }}
+          INSTALL_MAAS: ${{ (inputs.install-maas && 'true') || 'false' }}
+        run: |
+          selected="$RUN_TESTS_FOR"
+          normalized="$(echo "$selected" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+
+          mesh_tests=false
+          paas_mediation=false
+          control_plane=false
+          site_management=false
+          maas_agent=false
+
+          if [[ -z "$normalized" || "$normalized" == "false" || "$normalized" == "none" ]]; then
+            :
+          elif [[ "$normalized" == "true" || "$normalized" == "all" ]]; then
+            mesh_tests=true
+            paas_mediation=true
+            control_plane=true
+            site_management=true
+            # bootstrap installs maas-agent only together with MaaS
+            maas_agent="$INSTALL_MAAS"
+          else
+            IFS=',' read -ra services <<< "$normalized"
+            for service in "${services[@]}"; do
+              case "$service" in
+                mesh-tests|mesh_tests)
+                  mesh_tests=true
+                  ;;
+                paas-mediation|paas_mediation)
+                  paas_mediation=true
+                  ;;
+                control-plane|control_plane)
+                  control_plane=true
+                  ;;
+                site-management|site_management)
+                  site_management=true
+                  ;;
+                maas-agent|maas_agent)
+                  if [[ "$INSTALL_MAAS" != "true" ]]; then
+                    echo "::error::maas-agent tests need install-maas: bootstrap installs maas-agent only together with MaaS"
+                    exit 1
+                  fi
+                  maas_agent=true
+                  ;;
+                "")
+                  ;;
+                *)
+                  echo "::error::Unknown integration test service: $service"
+                  echo "::error::Allowed values: all, none, mesh-tests, paas-mediation, control-plane, site-management, maas-agent"
+                  exit 1
+                  ;;
+              esac
+            done
+          fi
+
+          echo "mesh_tests=$mesh_tests" >> "$GITHUB_OUTPUT"
+          echo "paas_mediation=$paas_mediation" >> "$GITHUB_OUTPUT"
+          echo "control_plane=$control_plane" >> "$GITHUB_OUTPUT"
+          echo "site_management=$site_management" >> "$GITHUB_OUTPUT"
+          echo "maas_agent=$maas_agent" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Kind cluster and deploy Cloud Core
+        id: setup_cluster
+        uses: ./.github/actions/setup-kind-with-cloud-core
+        with:
+          core-bootstrap-branch: ${{ inputs.core-bootstrap-branch }}
+          test-branch: ${{ inputs.test-branch }}
+          install-maas: ${{ inputs.install-maas || 'false' }}
+          install-istio: ${{ inputs.install-istio || 'false' }}
+          mesh-type: ${{ inputs.mesh-type || 'Core' }}
+          # the caller's arguments come last, so that they can override the mode
+          aux-bootstrap-args: M2M_AUTH_MODE=${{ inputs.m2m-auth-mode || 'legacy' }} ${{ inputs.consul-acls && 'CONSUL_ACLS=true' || '' }} ${{ inputs.local-coretpl && 'CORETPL_CHART_DIR=../coretpl' || '' }} ${{ inputs.aux-bootstrap-args }}
+
+      - name: preserve-cpu-resources-workaround
+        if: ${{ inputs.do-resources-workaround }}
+        run: |
+          # to preserve some resources for tests
+          kubectl scale deployment site-management -n core --replicas=0
+
+      - name: Run mesh integration tests (test apps in ${{ inputs.mesh-type || 'Core' }} mesh mode)
+        id: mesh_tests
+        if: ${{ steps.integrations_tests_selection.outputs.mesh_tests == 'true' }}
+        continue-on-error: true
+        uses: ./.github/actions/run-mesh-tests
+        with:
+          mesh-type: ${{ inputs.mesh-type || 'Core' }}
+          spring-tag: ${{ inputs.mesh-test-spring-tag || 'latest' }}
+          quarkus-tag: ${{ inputs.mesh-test-quarkus-tag || 'latest' }}
+          go-tag: ${{ inputs.mesh-test-go-tag || 'latest' }}
+          consul-auth-mode: ${{ inputs.consul-acls && (inputs.m2m-auth-mode || 'legacy') || '' }}
+          coretpl-chart-dir: ${{ inputs.local-coretpl && 'core-bootstrap-repo/coretpl' || '' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Name mesh tests result with inputs.test-usecase
+        if: ${{ steps.integrations_tests_selection.outputs.mesh_tests == 'true' && inputs.test-usecase }}
+        run: |
+          mv mesh-integration-tests "mesh-tests-${{ inputs.test-usecase }}"
+
+      - name: Run paas-mediation integration tests
+        id: paas_tests
+        if: ${{ steps.integrations_tests_selection.outputs.paas_mediation == 'true' }}
+        continue-on-error: true
+        uses: ./.github/actions/run-integrations-tests
+        with:
+          repository: Netcracker/qubership-core-paas-mediation
+          branch: ${{ inputs.test-branch || 'main' }}
+          path: ${{ inputs.test-usecase != '' && format('repos/paas-mediation-{0}', inputs.test-usecase) || 'repos/paas-mediation' }}
+          test-folder: integration-tests
+          test-service-name: paas-mediation-tests
+          mesh-type: ${{ inputs.mesh-type || 'Core' }}
+          exec-mode: ${{ inputs.install-istio && 'EXEC_IN_POD' || 'PORT_FORWARD' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run control-plane integration tests
+        id: control_plane_tests
+        if: ${{ steps.integrations_tests_selection.outputs.control_plane == 'true' }}
+        continue-on-error: true
+        uses: ./.github/actions/run-integrations-tests
+        with:
+          repository: Netcracker/qubership-core-control-plane
+          branch: ${{ inputs.test-branch || 'main' }}
+          path: ${{ inputs.test-usecase != '' && format('repos/control-plane-{0}', inputs.test-usecase) || 'repos/control-plane' }}
+          test-folder: integration-tests
+          test-service-name: control-plane-tests
+          mesh-type: ${{ inputs.mesh-type || 'Core' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run site-management integration tests
+        id: site_management_tests
+        if: ${{ steps.integrations_tests_selection.outputs.site_management == 'true' }}
+        continue-on-error: true
+        uses: ./.github/actions/run-integrations-tests
+        with:
+          repository: Netcracker/qubership-core-site-management
+          branch: ${{ inputs.test-branch || 'main' }}
+          path: ${{ inputs.test-usecase != '' && format('repos/site-management-{0}', inputs.test-usecase) || 'repos/site-management' }}
+          test-folder: integration-tests
+          test-service-name: site-management-tests
+          mesh-type: ${{ inputs.mesh-type || 'Core' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}  
+
+      - name: Run maas-agent integration tests
+        id: maas_agent_tests
+        if: ${{ steps.integrations_tests_selection.outputs.maas_agent == 'true' }}
+        continue-on-error: true
+        uses: ./.github/actions/run-integrations-tests
+        with:
+          repository: Netcracker/qubership-core-maas-agent
+          branch: ${{ inputs.test-branch || 'main' }}
+          path: ${{ inputs.test-usecase != '' && format('repos/maas-agent-{0}', inputs.test-usecase) || 'repos/maas-agent' }}
+          test-folder: integration-tests
+          test-service-name: maas-agent-tests
+          mesh-type: ${{ inputs.mesh-type || 'Core' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}  
+
+      - name: Aggregate Surefire reports
+        run: |
+          for module in $(find . -type d -path "*/target/surefire-reports" | sed -E 's#/target/surefire-reports##' | sort -u); do
+            
+          # Naming strategy: if path starts with ./repos/, take third item (repo name), otherwise use basename
+            if [[ "$module" == ./repos/* ]]; then
+              modname=$(echo "$module" | cut -d'/' -f3)
+            else
+              modname=$(basename "$module")
+            fi
+            echo "Found test reports for module: $module -> artifact: $modname"
+            mkdir -p artifacts/$modname
+            cp -r "$module/target/surefire-reports" artifacts/$modname/ || true
+            if [ -d "$module/target/reports" ]; then
+              cp -r "$module/target/reports" artifacts/$modname/ || true
+            fi
+          done
+
+      - name: Upload Surefire reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: surefire-reports${{ inputs.test-usecase != '' && format('-{0}', inputs.test-usecase) || '' }}
+          path: artifacts/*
+
+      - name: Collect Istio debug info
+        if: ${{ inputs.install-istio && steps.setup_cluster.outcome != 'skipped' && (failure() || steps.mesh_tests.outcome == 'failure' || steps.paas_tests.outcome == 'failure' || steps.control_plane_tests.outcome == 'failure' || steps.site_management_tests.outcome == 'failure' || steps.maas_agent_tests.outcome == 'failure') }}
+        uses: ./.github/actions/collect-istio-debug-info
+        with:
+          artifact-suffix: ${{ inputs.test-usecase != '' && format('-{0}', inputs.test-usecase) || '' }}
+
+      - name: Collect Kubernetes diagnostics
+        # no cluster to inspect when the job failed before the setup
+        if: ${{ steps.setup_cluster.outcome != 'skipped' && (failure() || steps.mesh_tests.outcome == 'failure' || steps.paas_tests.outcome == 'failure' || steps.control_plane_tests.outcome == 'failure' || steps.site_management_tests.outcome == 'failure' || steps.maas_agent_tests.outcome == 'failure') }}
+        uses: ./.github/actions/collect-k8s-diagnostics
+        with:
+          collect-logs-for: ${{ inputs.collect-logs-for || '' }}
+          artifact-suffix: ${{ inputs.test-usecase != '' && format('-{0}', inputs.test-usecase) || '' }}
