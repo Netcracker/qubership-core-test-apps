@@ -1,6 +1,6 @@
 module github.com/netcracker/qubership-maas-failover-test-service-go
 
-go 1.26.9
+go 1.26.10
 
 require (
 	github.com/go-resty/resty/v2 v2.17.2
@@ -9,8 +9,8 @@ require (
 	github.com/netcracker/qubership-core-lib-go-fiber-server-utils/v3 v3.0.0-20261207103930-45be12c6235d
 	github.com/netcracker/qubership-core-lib-go-maas-client/v3 v3.8.0
 	github.com/netcracker/qubership-core-lib-go-maas-core/v3 v3.8.0
-	github.com/netcracker/qubership-core-lib-go-rest-utils/v2 v2.12.0
-	github.com/netcracker/qubership-core-lib-go/v3 v3.16.0
+	github.com/netcracker/qubership-core-lib-go-rest-utils/v2 v2.13.0
+	github.com/netcracker/qubership-core-lib-go/v3 v3.16.1
 )
 
 require (
@@ -24,14 +24,14 @@ require (
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
-	github.com/go-pkgz/expirable-cache/v3 v3.2.0 // indirect
+	github.com/go-pkgz/expirable-cache/v3 v3.2.1 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/gofiber/schema v1.9.3 // indirect
 	github.com/gofiber/utils/v2 v2.6.4 // indirect
-	github.com/golang-jwt/jwt/v5 v5.3.1 // indirect
+	github.com/golang-jwt/jwt/v5 v5.4.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/gorilla/websocket v1.5.3 // indirect
-	github.com/hashicorp/consul/api v1.35.0 // indirect
+	github.com/hashicorp/consul/api v1.35.1 // indirect
 	github.com/hashicorp/errwrap v1.1.0 // indirect
 	github.com/hashicorp/go-cleanhttp v0.5.2 // indirect
 	github.com/hashicorp/go-hclog v1.6.3 // indirect
