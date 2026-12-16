@@ -8,17 +8,17 @@ on:
       core-bootstrap-branch:
         description: 'Branch of core-bootstrap repo'
         required: false
-        default: 'main'
+        default: 'lts/26.4'
         type: string
       core-legacy-api-branch:
         description: 'Branch of qubership-mini-core repo; its chart and the image built from it are installed'
         required: false
-        default: 'main'
+        default: 'lts/26.4'
         type: string
       config-server-branch:
         description: 'Branch of qubership-core-config-server repo; its chart and the image built from it are installed'
         required: false
-        default: 'main'
+        default: 'lts/26.4'
         type: string
 
 jobs:

@@ -11,7 +11,7 @@ inputs:
   core-bootstrap-branch:
     description: Branch of the qubership-core-bootstrap repo to check out
     required: false
-    default: main
+    default: lts/26.4
   test-branch:
     description: >
       Branch to use in the repositories of the core services; a repository that has no such branch

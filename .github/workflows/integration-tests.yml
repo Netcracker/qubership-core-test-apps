@@ -12,7 +12,7 @@ on:
       core-bootstrap-branch:
         description: 'Branch of core-bootstrap repo'
         required: false
-        default: 'main'
+        default: 'lts/26.4'
         type: string
       test-branch:
         description: 'Branch of the core services and of the test repositories. A repository that has no such branch stays on main. Empty leaves the core services to the bootstrap, which uses main'
@@ -94,7 +94,7 @@ on:
       core-bootstrap-branch:
         description: 'Branch of core-bootstrap repo'
         required: false
-        default: 'main'
+        default: 'lts/26.4'
         type: string
       test-branch:
         description: 'Branch of the core services and of the test repositories. A repository that has no such branch stays on main. Empty leaves the core services to the bootstrap, which uses main'
@@ -191,7 +191,7 @@ jobs:
             echo ""
             echo "| Input | Value |"
             echo "| --- | --- |"
-            echo "| core-bootstrap-branch | \`${{ inputs.core-bootstrap-branch || 'main' }}\` |"
+            echo "| core-bootstrap-branch | \`${{ inputs.core-bootstrap-branch || 'lts/26.4' }}\` |"
             echo "| test-branch | \`${{ inputs.test-branch || '(left to the bootstrap)' }}\` |"
             echo "| aux-bootstrap-args | \`${{ inputs.aux-bootstrap-args || '' }}\` |"
             echo "| install-maas | \`${{ (inputs.install-maas && 'true') || 'false' }}\` |"
@@ -207,7 +207,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
           echo "::group::Workflow input values"
-          echo "core-bootstrap-branch=${{ inputs.core-bootstrap-branch || 'main' }}"
+          echo "core-bootstrap-branch=${{ inputs.core-bootstrap-branch || 'lts/26.4' }}"
           echo "test-branch=${{ inputs.test-branch || '' }}"
           echo "aux-bootstrap-args=${{ inputs.aux-bootstrap-args || '' }}"
           echo "install-maas=${{ (inputs.install-maas && 'true') || 'false' }}"

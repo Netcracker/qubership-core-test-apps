@@ -9,7 +9,7 @@ on:
       core-bootstrap-branch:
         description: 'Branch of core-bootstrap repo'
         required: false
-        default: 'main'
+        default: 'lts/26.4'
         type: string
       test-branch:
         description: 'Branch of the core services, core-legacy-api included. A repository that has no such branch stays on main. Empty leaves the core services to the bootstrap, which uses main'
@@ -32,7 +32,7 @@ on:
       core-bootstrap-branch:
         description: 'Branch of core-bootstrap repo'
         required: false
-        default: 'main'
+        default: 'lts/26.4'
         type: string
       test-branch:
         description: 'Branch of the core services, core-legacy-api included. A repository that has no such branch stays on main. Empty leaves the core services to the bootstrap, which uses main'
@@ -61,7 +61,7 @@ jobs:
       - name: Setup Kind cluster with Cloud Core and core-legacy-api in place of config-server
         uses: ./.github/actions/setup-kind-with-cloud-core
         with:
-          core-bootstrap-branch: ${{ inputs.core-bootstrap-branch || 'main' }}
+          core-bootstrap-branch: ${{ inputs.core-bootstrap-branch || 'lts/26.4' }}
           test-branch: ${{ inputs.test-branch }}
           install-istio: 'false'
           aux-bootstrap-args: >-

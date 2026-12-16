@@ -1,5 +1,5 @@
 name: M2M mode combinations
-run-name: "[bootstrap=${{ inputs.core-bootstrap-branch || 'main' }}] [dbaas=${{ inputs.dbaas-repo-branch || 'main' }}] [maas=${{ inputs.maas-branch || 'main' }}]"
+run-name: "[bootstrap=${{ inputs.core-bootstrap-branch || 'lts/26.4' }}] [dbaas=${{ inputs.dbaas-repo-branch || 'main' }}] [maas=${{ inputs.maas-branch || 'main' }}]"
 
 # Installs Cloud Core with DBaaS and MaaS in different M2M modes (legacy, hybrid, k8s) and checks
 # that the combinations which should work do, and the ones which should not do not.
@@ -29,7 +29,7 @@ on:
       core-bootstrap-branch:
         description: 'Branch of core-bootstrap repo'
         required: false
-        default: 'main'
+        default: 'lts/26.4'
         type: string
       test-branch:
         description: 'Branch of the core services and of the test repositories. A repository that has no such branch stays on main. Empty leaves the core services to the bootstrap, which uses main'
@@ -57,7 +57,7 @@ on:
       core-bootstrap-branch:
         description: 'Branch of core-bootstrap repo'
         required: false
-        default: 'main'
+        default: 'lts/26.4'
         type: string
       test-branch:
         description: 'Branch of the core services and of the test repositories. A repository that has no such branch stays on main. Empty leaves the core services to the bootstrap, which uses main'
@@ -100,7 +100,7 @@ jobs:
           - { core: k8s, dbaas: k8s, maas: k8s, tests: 'control-plane,paas-mediation,site-management' }
     uses: ./.github/workflows/integration-tests.yml
     with:
-      core-bootstrap-branch: ${{ inputs.core-bootstrap-branch || 'main' }}
+      core-bootstrap-branch: ${{ inputs.core-bootstrap-branch || 'lts/26.4' }}
       test-branch: ${{ inputs.test-branch }}
       install-maas: true
       install-istio: false
@@ -134,7 +134,7 @@ jobs:
         continue-on-error: true
         uses: ./.github/actions/setup-kind-with-cloud-core
         with:
-          core-bootstrap-branch: ${{ inputs.core-bootstrap-branch || 'main' }}
+          core-bootstrap-branch: ${{ inputs.core-bootstrap-branch || 'lts/26.4' }}
           test-branch: ${{ inputs.test-branch }}
           install-maas: 'true'
           install-istio: 'false'
