@@ -27,7 +27,7 @@
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <cloud.core.java.bom.version>12.3.3</cloud.core.java.bom.version>
+        <cloud.core.java.bom.version>12.3.4</cloud.core.java.bom.version>
         <surefire-plugin.version>3.7.0</surefire-plugin.version>
         <jacoco.plugin.version>0.8.16</jacoco.plugin.version>
     </properties>
