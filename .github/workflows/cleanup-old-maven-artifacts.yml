@@ -37,7 +37,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Run Maven Cleanup Action
-        uses: netcracker/qubership-workflow-hub/actions/container-package-cleanup@de231c95fb7c0eff4226c31084d84c1c97dbd71d # main
+        uses: netcracker/qubership-workflow-hub/actions/container-package-cleanup@0405a32789f350a5aa5dbef9d86387599bb5a418 # main
         with:
           threshold-days: ${{ github.event.inputs.threshold-days || 14 }}
           included-patterns: ${{ github.event.inputs.included-patterns || '*SNAPSHOT' }}
